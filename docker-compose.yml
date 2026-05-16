@@ -1,0 +1,62 @@
+version: '3.9'
+
+services:
+  nexus:
+    image: node:20-alpine
+    container_name: nexus-app
+    working_dir: /app
+
+    environment:
+      # Database
+      - DATABASE_URL=file:./nexus-prod.db
+
+      # NextAuth
+      - NEXTAUTH_URL=${NEXTAUTH_URL}
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
+
+      # Claude API
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+
+      # AWS Rekognition (optional)
+      - AWS_REGION=eu-central-1
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+
+      # Stripe
+      - NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
+      - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
+
+      # App Config
+      - NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL}
+      - NEXT_PUBLIC_APP_NAME=NEXUS
+      - NODE_ENV=production
+
+      # Monitoring
+      - LOG_LEVEL=info
+      - SENTRY_DSN=${SENTRY_DSN}
+
+    volumes:
+      - ./:/app
+      - /app/node_modules
+      - ./nexus-prod.db:/app/nexus-prod.db
+
+    ports:
+      - "3000:3000"
+
+    command: >
+      sh -c "npm ci --only=production &&
+             npm run build &&
+             npm run start"
+
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+    labels:
+      - "com.example.description=NEXUS SwingerBump Platform"
+      - "com.example.version=0.1.0"

@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { getCurrentUser } from '@/lib/session'
+import { getRateLimitRemaining } from '@/lib/feature-gate'
+import { logAccess } from '@/lib/access-log'
+import { rateLimits } from '@/lib/rate-limit'
 
 interface UserSelect {
   id: string
@@ -15,20 +18,46 @@ interface UserSelect {
 }
 
 export async function GET(req: NextRequest) {
+  // Rate limit: 100 per minute
+  const rateLimitResult = await rateLimits.api(req)
+  if (rateLimitResult instanceof NextResponse) {
+    return rateLimitResult
+  }
+
   try {
     const userId = await getCurrentUser(req)
     if (!userId) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 })
     }
 
-    // Fetch current user's plan to determine safety score threshold
+    // Fetch current user's plan and check rate limit
     const currentUser = await prisma.user.findUnique({
       where: { id: userId },
-      select: { plan: true },
+      select: { plan: true, planExpiresAt: true },
     })
 
+    if (!currentUser) {
+      return NextResponse.json({ message: 'User not found' }, { status: 404 })
+    }
+
+    // Check rate limit for free tier (20 profiles/day)
+    const remainingDiscoveries = await getRateLimitRemaining(userId, 'discover_per_day')
+    if (remainingDiscoveries <= 0) {
+      await logAccess({
+        userId,
+        accessor: 'self',
+        resourceType: 'discover',
+        action: 'read',
+        metadata: { rateLimitExceeded: true },
+      })
+      return NextResponse.json(
+        { message: 'Daily discover limit reached. Upgrade to premium for unlimited access.' },
+        { status: 429 }
+      )
+    }
+
     // Free tier: safety score >= 40, Premium: >= 20
-    const minScore = currentUser?.plan === 'free' ? 40 : 20
+    const minScore = currentUser.plan === 'free' ? 40 : 20
 
     const users = await prisma.user.findMany({
       where: {
@@ -64,6 +93,15 @@ export async function GET(req: NextRequest) {
       verified: u.isVerified,
       safetyScore: u.safetyScore,
     }))
+
+    // Log successful discover access
+    await logAccess({
+      userId,
+      accessor: 'self',
+      resourceType: 'discover',
+      action: 'read',
+      metadata: { profilesReturned: profiles.length, premium: currentUser.plan === 'premium' },
+    })
 
     return NextResponse.json(profiles, { status: 200 })
   } catch (error) {

@@ -2,8 +2,14 @@ import { NextRequest, NextResponse } from 'next/server'
 import bcrypt from 'bcrypt'
 import { prisma } from '@/lib/db'
 import { createSession } from '@/lib/session'
+import { rateLimits } from '@/lib/rate-limit'
 
 export async function POST(req: NextRequest) {
+  // Rate limit: 5 attempts per 15 minutes
+  const rateLimitResult = await rateLimits.auth(req)
+  if (rateLimitResult instanceof NextResponse) {
+    return rateLimitResult
+  }
   try {
     const { email, password } = await req.json()
 

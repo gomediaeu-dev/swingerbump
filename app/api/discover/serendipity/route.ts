@@ -2,12 +2,25 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/session';
 import { generateSerendipityMatches } from '@/lib/claude';
+import { canAccessFeature } from '@/lib/feature-gate';
+import { rateLimits } from '@/lib/rate-limit';
 
 export async function GET(req: NextRequest) {
+  // Rate limit: 100 per minute
+  const rateLimitResult = await rateLimits.api(req)
+  if (rateLimitResult instanceof NextResponse) {
+    return rateLimitResult
+  }
   try {
     const userId = await getCurrentUser(req);
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // Feature gate: serendipity requires premium
+    const { allowed, reason } = await canAccessFeature(userId, 'serendipity');
+    if (!allowed) {
+      return NextResponse.json({ error: reason || 'Feature not available' }, { status: 402 });
     }
 
     // Get today's selection or create new

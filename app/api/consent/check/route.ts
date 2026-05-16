@@ -3,10 +3,16 @@ import { prisma } from '@/lib/db'
 import { getCurrentUser } from '@/lib/session'
 import { checkBoundary, isOnCooldown, recordViolation } from '@/lib/consent'
 import { logAccess } from '@/lib/access-log'
+import { rateLimits } from '@/lib/rate-limit'
 
 // Called by messages API before persisting a message.
 // Returns { allowed, reason, cooldownUntil? }
 export async function POST(req: NextRequest) {
+  // Rate limit: 100 per minute
+  const rateLimitResult = await rateLimits.api(req)
+  if (rateLimitResult instanceof NextResponse) {
+    return rateLimitResult
+  }
   const senderId = await getCurrentUser(req)
   if (!senderId) return NextResponse.json({ error: 'unauthenticated' }, { status: 401 })
 

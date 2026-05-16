@@ -1,13 +1,13 @@
-# NEXUS Phase 2 — Deployment Guide
+# NEXUS Phase 3 — Deployment Guide
 
 ## Overview
 
-NEXUS is a privacy-first swinger platform implementing Phase 2 features:
-- Zero-Knowledge encrypted profiles
-- Transparent safety score algorithm
-- Consent boundaries framework
-- Data access transparency
-- AI-powered Serendipity matching
+NEXUS is a privacy-first swinger platform with Phase 3 Premium Paywall:
+- **Payment Processing:** Stripe integration with webhook handlers
+- **Feature Gating:** Free tier (20 profiles/day discover limit) vs Premium unlimited
+- **Access Logging:** Data transparency with centralized logging
+- **AI Matching:** Serendipity with Claude API integration
+- **Zero-Knowledge:** Encrypted profiles & consent boundaries
 
 ## Deployment Options
 
@@ -37,14 +37,31 @@ git push origin main
 #### Environment Variables Required
 
 ```
+# Database
 DATABASE_URL=file:./nexus-prod.db
-ANTHROPIC_API_KEY=sk-ant-...
+
+# Authentication
 NEXTAUTH_URL=https://yourdomain.com
-NEXTAUTH_SECRET=generated_32char_secret
-STRIPE_SECRET_KEY=sk_live_...
+NEXTAUTH_SECRET=generated_32char_secret_(min_32_chars)
+
+# Claude API (Serendipity AI Matching)
+ANTHROPIC_API_KEY=sk-ant-...
+
+# Stripe (Payment Processing)
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_...
+STRIPE_SECRET_KEY=sk_live_...
 STRIPE_WEBHOOK_SECRET=whsec_...
+STRIPE_PRICE_MONTHLY=price_1234567890
+STRIPE_PRICE_ANNUAL=price_0987654321
+
+# Application
+NEXT_PUBLIC_APP_URL=https://yourdomain.com
 NODE_ENV=production
+
+# Optional: AWS Rekognition (Face Verification)
+AWS_REGION=eu-central-1
+AWS_ACCESS_KEY_ID=your_key
+AWS_SECRET_ACCESS_KEY=your_secret
 ```
 
 ### 2. Docker Compose (Local Testing)

@@ -1,43 +1,31 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, Suspense } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { Card, CardHeader, CardBody } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 
-const PLANS = [
-  {
-    type: 'monthly',
-    name: 'Monthly Premium',
-    price: '$9.99',
-    interval: 'per month',
-    features: [
-      'Unlimited profiles',
-      'Serendipity daily top-5',
-      'Full safety score breakdown',
-      'Unlimited messaging',
-      'Advanced filters',
-    ],
-    recommended: false,
-  },
-  {
-    type: 'annual',
-    name: 'Annual Premium',
-    price: '$99.99',
-    interval: 'per year',
-    features: [
-      'Everything in Monthly',
-      '20% savings',
-      'Priority support',
-      'Early access to features',
-    ],
-    recommended: true,
-  },
-]
-
-export default function UpgradePage() {
+function UpgradeContent() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  // ✓ useSearchParams inside client component with Suspense wrapper below
   const [loading, setLoading] = useState(false)
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null)
+  const [successMessage, setSuccessMessage] = useState<string | null>(null)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+
+  useEffect(() => {
+    const success = searchParams.get('success')
+    const cancelled = searchParams.get('cancelled')
+
+    if (success === 'true') {
+      setSuccessMessage('✅ Preplačilo je uspešno! Tvoj premium račun je aktiven.')
+      setTimeout(() => router.push('/serendipity'), 2000)
+    } else if (cancelled === 'true') {
+      setErrorMessage('❌ Preplačilo je bilo preklicano. Poskusi znova.')
+    }
+  }, [searchParams, router])
 
   async function handleCheckout(planType: string) {
     setLoading(true)
@@ -67,6 +55,17 @@ export default function UpgradePage() {
 
   return (
     <div className="max-w-6xl mx-auto p-4 py-8">
+      {successMessage && (
+        <div className="mb-6 p-4 bg-green-900 border border-green-700 rounded-lg text-green-200">
+          {successMessage}
+        </div>
+      )}
+      {errorMessage && (
+        <div className="mb-6 p-4 bg-red-900 border border-red-700 rounded-lg text-red-200">
+          {errorMessage}
+        </div>
+      )}
+
       <div className="text-center mb-12">
         <h1 className="text-4xl font-bold text-white mb-4">SwingerBump Premium</h1>
         <p className="text-gray-400 text-lg">
@@ -150,5 +149,43 @@ export default function UpgradePage() {
         <p className="mt-2">Kadar koli lahko preklicaš ali spremenjaš svoj načrt.</p>
       </div>
     </div>
+  )
+}
+
+const PLANS = [
+  {
+    type: 'monthly',
+    name: 'Monthly Premium',
+    price: '$9.99',
+    interval: 'per month',
+    features: [
+      'Unlimited profiles',
+      'Serendipity daily top-5',
+      'Full safety score breakdown',
+      'Unlimited messaging',
+      'Advanced filters',
+    ],
+    recommended: false,
+  },
+  {
+    type: 'annual',
+    name: 'Annual Premium',
+    price: '$99.99',
+    interval: 'per year',
+    features: [
+      'Everything in Monthly',
+      '20% savings',
+      'Priority support',
+      'Early access to features',
+    ],
+    recommended: true,
+  },
+]
+
+export default function UpgradePage() {
+  return (
+    <Suspense fallback={<div className="flex items-center justify-center min-h-screen">Nalagam...</div>}>
+      <UpgradeContent />
+    </Suspense>
   )
 }

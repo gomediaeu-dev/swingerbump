@@ -3,11 +3,17 @@ import { getCurrentUser } from '@/lib/session'
 import { prisma } from '@/lib/db'
 import { checkBoundary, isOnCooldown, recordViolation } from '@/lib/consent'
 import { logAccess } from '@/lib/access-log'
+import { rateLimits } from '@/lib/rate-limit'
 
 // Send message — runs through consent gate first.
 // Server stores only encrypted ciphertext + nonce (client encrypts before POST).
 // Plaintext is sent to AI ONLY for boundary triage (Haiku), then discarded.
 export async function POST(req: NextRequest) {
+  // Rate limit: 100 per minute
+  const rateLimitResult = await rateLimits.api(req)
+  if (rateLimitResult instanceof NextResponse) {
+    return rateLimitResult
+  }
   const senderId = await getCurrentUser(req)
   if (!senderId) return NextResponse.json({ error: 'unauthenticated' }, { status: 401 })
 

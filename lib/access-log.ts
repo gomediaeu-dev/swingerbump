@@ -3,7 +3,7 @@ import { prisma } from './db'
 // Data Transparency — every read/write of user data goes through this logger.
 // User sees the full log in /transparency.
 export type Accessor = 'self' | 'system' | 'admin' | 'anthropic' | 'supabase' | 'stripe' | 'other-user'
-export type ResourceType = 'profile' | 'message' | 'like' | 'review' | 'safety-score' | 'serendipity' | 'consent' | 'auth' | 'payment'
+export type ResourceType = 'profile' | 'message' | 'like' | 'review' | 'safety-score' | 'serendipity' | 'discover' | 'consent' | 'auth' | 'payment'
 export type Action = 'read' | 'write' | 'delete' | 'export' | 'share' | 'compute'
 
 export interface AccessLogEntry {

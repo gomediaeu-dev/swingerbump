@@ -4,8 +4,14 @@ import { prisma } from '@/lib/db'
 import { createSession } from '@/lib/session'
 import { box } from 'tweetnacl'
 import { encodeBase64 } from 'tweetnacl-util'
+import { rateLimits } from '@/lib/rate-limit'
 
 export async function POST(req: NextRequest) {
+  // Rate limit: 5 attempts per 15 minutes
+  const rateLimitResult = await rateLimits.auth(req)
+  if (rateLimitResult instanceof NextResponse) {
+    return rateLimitResult
+  }
   try {
     const body = await req.json()
     const { email, password, firstName, lastName, dateOfBirth } = body

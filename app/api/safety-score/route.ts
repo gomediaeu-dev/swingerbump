@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/session'
 import { computeSafetyScore, safetyBand } from '@/lib/safety-score'
 import { logAccess } from '@/lib/access-log'
-import { prisma } from '@/lib/db'
+import { canAccessFeature } from '@/lib/feature-gate'
 
 // Safety Score API
 // GET /api/safety-score?userId=X        — public: returns score + band (no factors)
@@ -34,16 +34,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ score: breakdown.score, band })
   }
 
-  // Full breakdown gated: self or premium.
+  // Full breakdown gated: self or premium via feature-gate
   const isSelf = requesterId === targetUserId
   let canViewFull = isSelf
   if (!canViewFull && requesterId) {
-    const requester = await prisma.user.findUnique({
-      where: { id: requesterId },
-      select: { plan: true, planExpiresAt: true },
-    })
-    canViewFull = requester?.plan === 'premium' &&
-      (!requester.planExpiresAt || requester.planExpiresAt > new Date())
+    const { allowed } = await canAccessFeature(requesterId, 'safety_score_full')
+    canViewFull = allowed
   }
 
   if (!canViewFull) {

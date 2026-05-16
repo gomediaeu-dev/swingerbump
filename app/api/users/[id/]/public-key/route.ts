@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 
 interface Params {
@@ -6,7 +6,7 @@ interface Params {
 }
 
 // GET /api/users/{id}/public-key - fetch user's public key for messaging
-export async function GET(req: NextRequest, { params }: Params) {
+export async function GET(_: unknown, { params }: Params) {
   try {
     const { id: userId } = await params
 

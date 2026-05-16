@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
@@ -11,15 +10,10 @@ interface Profile {
   email?: string
   fullBio?: string
   realName?: string
-  interests?: string[]
-  lookingFor?: string[]
-  location?: string
   preferences?: Record<string, unknown>
 }
 
 export default function ProfilePage() {
-  const router = useRouter()
-  const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -40,7 +34,6 @@ export default function ProfilePage() {
             const key = deriveKeyFromPassword(password, user.email)
             const decrypted = decryptProfile(user.encryptedProfile, user.encryptedProfileNonce, key)
             if (decrypted) {
-              setProfile({ email: user.email, ...decrypted })
               setLocalData({ email: user.email, ...decrypted })
               return
             }
@@ -49,7 +42,6 @@ export default function ProfilePage() {
           }
         }
 
-        setProfile({ email: user.email })
         setLocalData({ email: user.email })
       } catch (error) {
         console.error('Load profile error:', error)
@@ -75,9 +67,6 @@ export default function ProfilePage() {
         {
           fullBio: localData.fullBio,
           realName: localData.realName,
-          interests: localData.interests,
-          lookingFor: localData.lookingFor,
-          location: localData.location,
           preferences: localData.preferences,
         },
         key
@@ -94,7 +83,6 @@ export default function ProfilePage() {
       })
 
       if (!res.ok) throw new Error('Save failed')
-      setProfile({ ...localData })
       setEditing(false)
       alert('Profile saved encrypted!')
     } catch (error) {
@@ -140,7 +128,6 @@ export default function ProfilePage() {
                 <Badge variant="success" className="mb-4">
                   🔒 Encrypted
                 </Badge>
-                <p className="text-gray-400 mb-4">{localData.location || 'Location'}</p>
                 <Button
                   variant={editing ? 'secondary' : 'primary'}
                   size="sm"
@@ -174,84 +161,9 @@ export default function ProfilePage() {
               </CardBody>
             </Card>
 
-            <Card>
-              <CardHeader>
-                <h3 className="text-lg font-bold text-white">Interests</h3>
-              </CardHeader>
-              <CardBody>
-                {editing ? (
-                  <input
-                    type="text"
-                    value={(localData.interests || []).join(', ')}
-                    onChange={(e) =>
-                      setLocalData({
-                        ...localData,
-                        interests: e.target.value.split(',').map((i) => i.trim()),
-                      })
-                    }
-                    className="w-full bg-dark-bg border border-dark-border rounded-lg p-3 text-white"
-                    placeholder="comma, separated"
-                  />
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {(localData.interests || []).map((interest) => (
-                      <Badge key={interest} variant="default">
-                        {interest}
-                      </Badge>
-                    ))}
-                  </div>
-                )}
-              </CardBody>
-            </Card>
           </div>
         </div>
       )}
-    </div>
-  )
-}
-                ))}
-              </div>
-            </CardBody>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <h3 className="text-lg font-bold text-white">Privacy Settings</h3>
-            </CardHeader>
-            <CardBody className="space-y-3">
-              <div>
-                <label className="text-gray-300 text-sm">Discretion Level</label>
-                <select className="w-full mt-1 bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-white">
-                  <option>Very Private</option>
-                  <option>Private</option>
-                  <option>Open</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-gray-300 text-sm">Show Online Status</label>
-                <input type="checkbox" className="mt-2" defaultChecked />
-              </div>
-            </CardBody>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <h3 className="text-lg font-bold text-white">Account</h3>
-            </CardHeader>
-            <CardBody className="space-y-2">
-              <Button variant="secondary" size="sm" className="w-full">
-                Change Password
-              </Button>
-              <Button variant="secondary" size="sm" className="w-full">
-                Download My Data
-              </Button>
-              <Button variant="ghost" size="sm" className="w-full text-red-400">
-                Delete Account
-              </Button>
-            </CardBody>
-          </Card>
-        </div>
-      </div>
     </div>
   )
 }

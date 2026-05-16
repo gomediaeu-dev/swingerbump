@@ -111,7 +111,7 @@ export default function DiscoverPage() {
               </div>
               <div className="flex items-center gap-2 mb-2">
                 <p className="text-gray-400">{profile.location}</p>
-                <Badge variant={profile.safetyScore >= 70 ? 'success' : profile.safetyScore >= 40 ? 'default' : 'secondary'}>
+                <Badge variant={profile.safetyScore >= 70 ? 'success' : profile.safetyScore >= 40 ? 'default' : 'error'}>
                   🛡️ {profile.safetyScore}
                 </Badge>
               </div>

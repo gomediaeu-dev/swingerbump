@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
 
     // Fetch sender/receiver public keys for decryption
     const userIds = new Set<string>()
-    messages.forEach((m) => {
+    messages.forEach((m: typeof messages[number]) => {
       userIds.add(m.senderId)
       userIds.add(m.receiverId)
     })
@@ -64,12 +64,12 @@ export async function GET(req: NextRequest) {
     })
 
     const publicKeyMap = Object.fromEntries(
-      users.map((u) => [u.id, u.publicKeyForMessaging])
+      users.map((u: typeof users[number]) => [u.id, u.publicKeyForMessaging])
     )
 
     // Return messages with public keys for decryption
     return NextResponse.json({
-      messages: messages.map((m) => ({
+      messages: messages.map((m: typeof messages[number]) => ({
         id: m.id,
         senderId: m.senderId,
         receiverId: m.receiverId,

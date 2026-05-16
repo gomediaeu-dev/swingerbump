@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import bcrypt from 'bcrypt'
 import { prisma } from '@/lib/db'
 import { createSession } from '@/lib/session'
-import { deriveKeyFromPassword } from '@/lib/encryption'
 import { box } from 'tweetnacl'
 import { encodeBase64 } from 'tweetnacl-util'
 

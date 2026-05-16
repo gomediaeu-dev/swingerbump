@@ -2,11 +2,10 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/Button'
-import { Card, CardHeader, CardBody } from '@/components/ui/Card'
+import { Card, CardBody } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
-import { Badge } from '@/components/ui/Badge'
 import { encryptMessageDH, decryptMessageDH } from '@/lib/encryption'
-import { encodeBase64, decodeBase64 } from 'tweetnacl-util'
+import { decodeBase64 } from 'tweetnacl-util'
 
 interface Message {
   id: string
@@ -152,6 +151,11 @@ export default function MessagesPage() {
         }
         const data = await res.json()
         recipientPublicKeyStr = data.publicKey
+        if (!recipientPublicKeyStr) {
+          alert('Prejemnik nima javnega ključa')
+          setSending(false)
+          return
+        }
         localStorage.setItem(`nexus_public_key_${selectedUserId}`, recipientPublicKeyStr)
       }
 

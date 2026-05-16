@@ -63,14 +63,31 @@ export async function canAccessFeature(userId: string, feature: FeatureName): Pr
 export async function getRateLimitRemaining(userId: string, limitType: keyof typeof FREE_LIMITS): Promise<number> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { plan: true },
+    select: { plan: true, planExpiresAt: true },
   })
 
   if (!user) return 0
-  if (user.plan === 'premium') return 999
+  if (user.plan === 'premium' && (!user.planExpiresAt || new Date() < user.planExpiresAt)) return 999
 
-  // For free tier, return limit
-  return FREE_LIMITS[limitType] || 0
+  const limit = FREE_LIMITS[limitType] || 0
+  const resourceType = limitType === 'discover_per_day' ? 'discover'
+    : limitType === 'messages_per_day' ? 'message'
+    : 'like'
+
+  const startOfDay = new Date()
+  startOfDay.setHours(0, 0, 0, 0)
+
+  const usedToday = await prisma.accessLog.count({
+    where: {
+      userId,
+      resourceType,
+      action: 'read',
+      createdAt: { gte: startOfDay },
+      metadata: { not: { contains: '"rateLimitExceeded":true' } },
+    },
+  })
+
+  return Math.max(0, limit - usedToday)
 }
 
 export function isPremiumUser(user: { plan: string; planExpiresAt: Date | null }): boolean {

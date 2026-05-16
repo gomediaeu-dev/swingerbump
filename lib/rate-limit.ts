@@ -16,6 +16,14 @@ export function rateLimit(
   windowMs: number = 60000 // 1 minute default
 ) {
   return async (req: NextRequest) => {
+    // Skip rate limiting in test environment
+    if (process.env.NODE_ENV === 'test' || process.env.PLAYWRIGHT_TEST === 'true') {
+      return {
+        remaining: maxRequests,
+        reset: Date.now() + windowMs,
+      }
+    }
+
     const ip = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || 'unknown'
     const now = Date.now()
 

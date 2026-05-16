@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-const PUBLIC_ROUTES = ['/api/auth/login', '/api/auth/register', '/api/health']
-const AUTH_ROUTES = ['/app', '/api/users', '/api/messages', '/api/discover']
+const PUBLIC_ROUTES = ['/api/auth/login', '/api/auth/register', '/api/health', '/login', '/register', '/upgrade']
+const AUTH_ROUTES = ['/discover', '/serendipity', '/consent', '/transparency', '/messages', '/profile', '/events', '/api/users', '/api/messages']
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl

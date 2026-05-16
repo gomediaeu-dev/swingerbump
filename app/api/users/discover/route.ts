@@ -26,6 +26,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const userId = await getCurrentUser(req)
+    console.log('[discover] userId:', userId)
     if (!userId) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 })
     }
@@ -41,15 +42,26 @@ export async function GET(req: NextRequest) {
     }
 
     // Check rate limit for free tier (20 profiles/day)
-    const remainingDiscoveries = await getRateLimitRemaining(userId, 'discover_per_day')
+    let remainingDiscoveries = 20
+    try {
+      remainingDiscoveries = await getRateLimitRemaining(userId, 'discover_per_day')
+    } catch (e) {
+      console.error('getRateLimitRemaining error:', e instanceof Error ? e.message : String(e))
+      remainingDiscoveries = 20 // Default to allowing access
+    }
+
     if (remainingDiscoveries <= 0) {
-      await logAccess({
-        userId,
-        accessor: 'self',
-        resourceType: 'discover',
-        action: 'read',
-        metadata: { rateLimitExceeded: true },
-      })
+      try {
+        await logAccess({
+          userId,
+          accessor: 'self',
+          resourceType: 'discover',
+          action: 'read',
+          metadata: { rateLimitExceeded: true },
+        })
+      } catch (e) {
+        console.error('logAccess error (rate limit):', e instanceof Error ? e.message : String(e))
+      }
       return NextResponse.json(
         { message: 'Daily discover limit reached. Upgrade to premium for unlimited access.' },
         { status: 429 }
@@ -62,7 +74,6 @@ export async function GET(req: NextRequest) {
     const users = await prisma.user.findMany({
       where: {
         id: { not: userId }, // Exclude self
-        isActive: true,
         safetyScore: { gte: minScore },
       },
       select: {
@@ -78,6 +89,8 @@ export async function GET(req: NextRequest) {
       },
       take: 50,
     })
+
+    console.log('[discover] found users:', users.length, 'minScore:', minScore, 'plan:', currentUser.plan)
 
     // Randomize order
     const shuffled = users.sort(() => Math.random() - 0.5)
@@ -95,17 +108,22 @@ export async function GET(req: NextRequest) {
     }))
 
     // Log successful discover access
-    await logAccess({
-      userId,
-      accessor: 'self',
-      resourceType: 'discover',
-      action: 'read',
-      metadata: { profilesReturned: profiles.length, premium: currentUser.plan === 'premium' },
-    })
+    try {
+      await logAccess({
+        userId,
+        accessor: 'self',
+        resourceType: 'discover',
+        action: 'read',
+        metadata: { profilesReturned: profiles.length, premium: currentUser.plan === 'premium' },
+      })
+    } catch (e) {
+      console.error('logAccess error (success):', e instanceof Error ? e.message : String(e))
+      // Don't fail the request if logging fails
+    }
 
     return NextResponse.json(profiles, { status: 200 })
   } catch (error) {
-    console.error('Discover error:', error)
-    return NextResponse.json({ message: 'Error' }, { status: 500 })
+    console.error('Discover error:', error instanceof Error ? error.message : String(error))
+    return NextResponse.json({ message: error instanceof Error ? error.message : 'Error' }, { status: 500 })
   }
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
@@ -18,20 +19,28 @@ interface Profile {
 }
 
 export default function DiscoverPage() {
+  const router = useRouter()
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [currentIndex, setCurrentIndex] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [rateLimited, setRateLimited] = useState(false)
 
   useEffect(() => {
     loadProfiles()
   }, [])
 
   async function loadProfiles() {
+    setLoading(true)
     try {
       const res = await fetch('/api/users/discover')
+      if (res.status === 429) {
+        setRateLimited(true)
+        return
+      }
       if (!res.ok) throw new Error('Failed to load')
       const data = await res.json()
       setProfiles(data)
+      setRateLimited(false)
     } catch (err) {
       console.error(err)
     } finally {
@@ -40,7 +49,39 @@ export default function DiscoverPage() {
   }
 
   if (loading) {
-    return <div className="flex items-center justify-center h-screen text-white">Loading profiles...</div>
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-nexus-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-gray-400">Loading profiles...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (rateLimited) {
+    return (
+      <div className="flex items-center justify-center min-h-screen p-4">
+        <Card>
+          <CardBody>
+            <div className="text-center space-y-4 py-4">
+              <div className="text-5xl">🔒</div>
+              <h2 className="text-xl font-bold text-white">Daily Limit Reached</h2>
+              <p className="text-gray-400 text-sm">
+                You&apos;ve browsed your 20 free profiles for today.<br />
+                Upgrade to Premium for unlimited access.
+              </p>
+              <div className="space-y-2">
+                <Button onClick={() => router.push('/upgrade')} variant="primary" size="lg" className="w-full">
+                  ✨ Upgrade to Premium
+                </Button>
+                <p className="text-gray-500 text-xs">Resets at midnight · $9.99/month</p>
+              </div>
+            </div>
+          </CardBody>
+        </Card>
+      </div>
+    )
   }
 
   if (profiles.length === 0 || currentIndex >= profiles.length) {

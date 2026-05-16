@@ -1,5 +1,16 @@
 import { prisma } from '@/lib/db'
 
+interface UserSelect {
+  id: string
+  firstName: string
+  avatar: string | null
+  bio: string | null
+  location: string
+  interests: string[]
+  lifestyle: string | null
+  dateOfBirth: Date
+}
+
 export async function GET() {
   try {
     const users = await prisma.user.findMany({
@@ -17,7 +28,7 @@ export async function GET() {
       take: 50,
     })
 
-    const profiles = users.map((u) => ({
+    const profiles = users.map((u: UserSelect) => ({
       id: u.id,
       firstName: u.firstName,
       avatar: u.avatar || 'https://via.placeholder.com/400',
@@ -30,6 +41,7 @@ export async function GET() {
 
     return Response.json(profiles)
   } catch (error) {
+    console.error(error)
     return Response.json({ message: 'Error' }, { status: 500 })
   }
 }

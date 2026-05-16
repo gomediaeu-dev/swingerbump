@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
-import { Card, CardBody, CardHeader } from '@/components/ui/Card'
+import { Card, CardBody } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 
 export default function MessagesPage() {
@@ -17,7 +17,6 @@ export default function MessagesPage() {
   return (
     <div className="max-w-4xl mx-auto p-4 py-8">
       <div className="grid grid-cols-3 gap-4 h-96">
-        {/* Chat list */}
         <div className="border border-dark-border rounded-lg overflow-y-auto">
           {chats.map((chat) => (
             <div
@@ -33,7 +32,6 @@ export default function MessagesPage() {
           ))}
         </div>
 
-        {/* Chat window */}
         {selectedChat ? (
           <div className="col-span-2 border border-dark-border rounded-lg flex flex-col">
             <Card className="flex-1 overflow-y-auto rounded-b-none border-b-0">
@@ -49,7 +47,6 @@ export default function MessagesPage() {
               </CardBody>
             </Card>
 
-            {/* Input */}
             <div className="p-4 border-t border-dark-border">
               <div className="flex gap-2">
                 <Input

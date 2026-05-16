@@ -6,10 +6,17 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 
+interface FormData {
+  gender: string
+  lookingFor: string[]
+  location: string
+  interests: string[]
+}
+
 export default function OnboardingPage() {
   const router = useRouter()
   const [step, setStep] = useState(1)
-  const [data, setData] = useState({
+  const [data, setData] = useState<FormData>({
     gender: '',
     lookingFor: [],
     location: '',
@@ -18,14 +25,7 @@ export default function OnboardingPage() {
 
   const genders = ['Male', 'Female', 'Non-binary']
   const lookingOptions = ['Couples', 'Single Females', 'Single Males', 'Groups']
-  const interestOptions = [
-    'Voyeurism',
-    'Exhibitionism',
-    'Group Sex',
-    'BDSM',
-    'Roleplay',
-    'Threesomes',
-  ]
+  const interestOptions = ['Voyeurism', 'Exhibitionism', 'Group Sex', 'BDSM', 'Roleplay', 'Threesomes']
 
   function toggleLookingFor(option: string) {
     setData((prev) => ({
@@ -63,13 +63,10 @@ export default function OnboardingPage() {
             {step === 3 && 'Your interests'}
             {step === 4 && 'Profile complete!'}
           </h1>
-          <p className="text-gray-400 mt-2">
-            Step {step} of 4
-          </p>
+          <p className="text-gray-400 mt-2">Step {step} of 4</p>
         </CardHeader>
         <CardBody>
           <div className="space-y-6">
-            {/* Step 1: Gender */}
             {step === 1 && (
               <div className="space-y-4">
                 <div>
@@ -90,18 +87,15 @@ export default function OnboardingPage() {
                     ))}
                   </div>
                 </div>
-                <div>
-                  <Input
-                    label="Location (City)"
-                    placeholder="e.g., Ljubljana"
-                    value={data.location}
-                    onChange={(e) => setData({ ...data, location: e.target.value })}
-                  />
-                </div>
+                <Input
+                  label="Location (City)"
+                  placeholder="e.g., Ljubljana"
+                  value={data.location}
+                  onChange={(e) => setData({ ...data, location: e.target.value })}
+                />
               </div>
             )}
 
-            {/* Step 2: Looking for */}
             {step === 2 && (
               <div className="space-y-4">
                 <p className="text-white">Select all that apply:</p>
@@ -123,7 +117,6 @@ export default function OnboardingPage() {
               </div>
             )}
 
-            {/* Step 3: Interests */}
             {step === 3 && (
               <div className="space-y-4">
                 <p className="text-white">Select your interests:</p>
@@ -145,18 +138,15 @@ export default function OnboardingPage() {
               </div>
             )}
 
-            {/* Step 4: Complete */}
             {step === 4 && (
               <div className="space-y-4 text-center">
                 <p className="text-xl font-bold text-white">Welcome to NEXUS! 🎉</p>
                 <p className="text-gray-400">
-                  Your profile is set up and verified. Start exploring authentic connections
-                  today.
+                  Your profile is set up and verified. Start exploring authentic connections today.
                 </p>
               </div>
             )}
 
-            {/* Navigation */}
             <div className="flex gap-3 pt-6 border-t border-dark-border">
               {step > 1 && (
                 <Button

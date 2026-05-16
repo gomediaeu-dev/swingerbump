@@ -1,20 +1,20 @@
-import { secretbox, utils, randomBytes } from 'tweetnacl'
+import { secretbox, randomBytes } from 'tweetnacl'
 import { decodeUTF8, encodeUTF8, encodeBase64, decodeBase64 } from 'tweetnacl-util'
 
 const NEXUS_KEY_LOCAL_STORAGE = 'nexus_crypto_key'
 
-// Get or create user's encryption key (stored in localStorage)
 export function getUserEncryptionKey(): Uint8Array {
-  let keyStr = localStorage.getItem(NEXUS_KEY_LOCAL_STORAGE)
+  let keyStr = typeof window !== 'undefined' ? localStorage.getItem(NEXUS_KEY_LOCAL_STORAGE) : null
   if (!keyStr) {
     const key = randomBytes(secretbox.keyLength)
     keyStr = encodeBase64(key)
-    localStorage.setItem(NEXUS_KEY_LOCAL_STORAGE, keyStr)
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(NEXUS_KEY_LOCAL_STORAGE, keyStr)
+    }
   }
-  return decodeBase64(keyStr)
+  return decodeBase64(keyStr!)
 }
 
-// Encrypt message
 export function encryptMessage(
   message: string,
   key: Uint8Array
@@ -29,7 +29,6 @@ export function encryptMessage(
   }
 }
 
-// Decrypt message
 export function decryptMessage(
   ciphertext: string,
   nonce: string,

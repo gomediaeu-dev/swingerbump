@@ -92,6 +92,61 @@ Tone: friendly, respectful, not pushy. Avoid generic openers.`
   return message.content[0]?.type === 'text' ? message.content[0].text : 'Hey there!'
 }
 
+// Generate Serendipity daily matches (randomized top 5)
+export async function generateSerendipityMatches(
+  user: { firstName: string; interests: string[]; lookingFor: string[]; discretionLevel?: string; location: string },
+  candidates: any[]
+): Promise<{ id: string }[]> {
+  const prompt = `You are a matchmaking AI for NEXUS Serendipity — a surprise daily match feature.
+Your job is to find the TOP 5 most compatible profiles for ${user.firstName}, focusing on genuine chemistry over obvious overlaps.
+
+${user.firstName}'s Profile:
+- Interests: ${user.interests.join(', ')}
+- Looking for: ${user.lookingFor.join(', ')}
+- Location: ${user.location}
+- Discretion: ${user.discretionLevel || 'standard'}
+
+Available Candidates:
+${candidates
+  .map(
+    (c) =>
+      `ID: ${c.id}, ${c.firstName} from ${c.location}
+Interests: ${c.interests.join(', ')}
+Looking for: ${c.lookingFor.join(', ')}`
+  )
+  .join('\n\n')}
+
+Pick the 5 best matches. Prioritize:
+1. Shared core interests (not surface overlap)
+2. Mutual looking-for alignment
+3. Discretion level match
+4. Geographic feasibility
+
+Return JSON array: [{"id": "user_id"}, {"id": "user_id"}, ...]
+Return ONLY the JSON, no other text.`
+
+  const message = await anthropic.messages.create({
+    model: 'claude-opus-4-7',
+    max_tokens: 512,
+    messages: [{ role: 'user', content: prompt }],
+  })
+
+  try {
+    const text = message.content[0]?.type === 'text' ? message.content[0].text : ''
+    const jsonMatch = text.match(/\[[\s\S]*\]/)
+    if (jsonMatch) {
+      const parsed = JSON.parse(jsonMatch[0])
+      // Shuffle slightly for serendipity feel
+      return parsed.sort(() => Math.random() - 0.5).slice(0, 5)
+    }
+  } catch (error) {
+    console.error('Failed to parse serendipity response:', error)
+  }
+
+  // Fallback: random 5 from candidates
+  return candidates.sort(() => Math.random() - 0.5).slice(0, 5).map((c) => ({ id: c.id }))
+}
+
 // Moderate content for inappropriate material
 export async function moderateContent(text: string): Promise<{ safe: boolean; reason?: string }> {
   const prompt = `Moderate this message for a adult/swinger community platform. Check for:

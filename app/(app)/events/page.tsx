@@ -2,37 +2,13 @@
 
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
-import { Card, CardBody, CardHeader } from '@/components/ui/Card'
+import { Card, CardBody } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 
 const events = [
-  {
-    id: '1',
-    name: 'Saturday Night Soirée',
-    date: 'May 25, 2026',
-    time: '22:00',
-    location: 'Ljubljana',
-    attendees: 34,
-    verified: true,
-  },
-  {
-    id: '2',
-    name: 'Couples Getaway',
-    date: 'June 1, 2026',
-    time: '20:00',
-    location: 'Vienna',
-    attendees: 18,
-    verified: true,
-  },
-  {
-    id: '3',
-    name: 'Private Pool Party',
-    date: 'June 8, 2026',
-    time: '19:00',
-    location: 'Zagreb',
-    attendees: 12,
-    verified: false,
-  },
+  { id: '1', name: 'Saturday Night Soirée', date: 'May 25, 2026', time: '22:00', location: 'Ljubljana', attendees: 34, verified: true },
+  { id: '2', name: 'Couples Getaway', date: 'June 1, 2026', time: '20:00', location: 'Vienna', attendees: 18, verified: true },
+  { id: '3', name: 'Private Pool Party', date: 'June 8, 2026', time: '19:00', location: 'Zagreb', attendees: 12, verified: false },
 ]
 
 export default function EventsPage() {

@@ -2,14 +2,12 @@
 
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
-import { Input } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
 
 export default function ProfilePage() {
   return (
     <div className="max-w-4xl mx-auto p-4 py-8">
       <div className="grid grid-cols-3 gap-6">
-        {/* Profile sidebar */}
         <div>
           <Card>
             <CardBody className="text-center">
@@ -26,7 +24,6 @@ export default function ProfilePage() {
           </Card>
         </div>
 
-        {/* Profile details */}
         <div className="col-span-2 space-y-4">
           <Card>
             <CardHeader>
@@ -36,7 +33,7 @@ export default function ProfilePage() {
               <textarea
                 className="w-full bg-dark-bg border border-dark-border rounded-lg p-3 text-white placeholder-gray-500 focus:ring-2 focus:ring-nexus-500"
                 rows={4}
-                defaultValue="We're an open-minded couple looking to explore and have fun together. New to the lifestyle but excited!"
+                defaultValue="We're an open-minded couple looking to explore and have fun together."
               />
             </CardBody>
           </Card>

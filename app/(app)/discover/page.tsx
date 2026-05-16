@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody } from '@/components/ui/Card'
-import { Avatar } from '@/components/ui/Avatar'
 import { Badge } from '@/components/ui/Badge'
 
 interface Profile {
@@ -92,7 +91,6 @@ export default function DiscoverPage() {
       <Card>
         <CardBody>
           <div className="space-y-4">
-            {/* Profile image */}
             <div className="aspect-square bg-dark-bg rounded-xl overflow-hidden">
               <img
                 src={profile.avatar}
@@ -101,7 +99,6 @@ export default function DiscoverPage() {
               />
             </div>
 
-            {/* Profile info */}
             <div>
               <div className="flex items-center gap-2 mb-2">
                 <h2 className="text-2xl font-bold text-white">
@@ -114,7 +111,6 @@ export default function DiscoverPage() {
               <p className="text-gray-400">{profile.location}</p>
             </div>
 
-            {/* Interests */}
             <div className="flex flex-wrap gap-2">
               {profile.interests.map((interest) => (
                 <Badge key={interest} variant="default">
@@ -123,13 +119,11 @@ export default function DiscoverPage() {
               ))}
             </div>
 
-            {/* Lifestyle */}
             <div className="p-4 bg-dark-bg rounded-lg">
               <p className="text-gray-400 text-sm">Lifestyle</p>
               <p className="text-white capitalize">{profile.lifestyle}</p>
             </div>
 
-            {/* Actions */}
             <div className="grid grid-cols-2 gap-3 pt-4 border-t border-dark-border">
               <Button onClick={handlePass} variant="secondary" size="lg" className="w-full">
                 Pass

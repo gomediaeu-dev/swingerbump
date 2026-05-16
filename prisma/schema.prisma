@@ -1,16 +1,11 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
-// User model
 model User {
   id            String    @id @default(cuid())
   email         String    @unique
@@ -18,41 +13,29 @@ model User {
   firstName     String
   lastName      String
   bio           String?
-  avatar        String?   // photo URL
+  avatar        String?
   dateOfBirth   DateTime
-  gender        String    // "male" | "female" | "non-binary"
-  lookingFor    String[]  // ["couples", "single_females", "single_males", "groups"]
-  lifestyle     String?   // "new", "curious", "active", "veteran"
-  location      String    // city
+  gender        String
+  lookingFor    String[]
+  lifestyle     String?
+  location      String
   latitude      Float?
   longitude     Float?
-
-  // Kinks & interests
-  interests     String[]  // ["voyeurism", "exhibitionism", "group_sex", etc]
-  discretionLevel String? // "very_private", "private", "open"
-
-  // Verification
+  interests     String[]
+  discretionLevel String?
   isVerified    Boolean   @default(false)
   verificationToken String? @unique
-  faceVectorId  String?   // AWS Rekognition ID for face matching
+  faceVectorId  String?
   verifiedAt    DateTime?
-
-  // Privacy & consent
   gdprConsent   Boolean   @default(false)
   termsAccepted Boolean   @default(false)
-
-  // Premium
-  plan          String    @default("free") // "free" | "premium" | "vip"
+  plan          String    @default("free")
   planExpiresAt DateTime?
   stripeCustomerId String?
-
-  // Status
   isActive      Boolean   @default(true)
   lastSeen      DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
-
-  // Relations
   sentMessages  Message[]  @relation("sender")
   receivedMessages Message[] @relation("receiver")
   likes         Like[]     @relation("liker")
@@ -63,145 +46,126 @@ model User {
   eventAttendance EventAttendance[]
 }
 
-// Messages (encrypted)
 model Message {
   id           String    @id @default(cuid())
   senderId     String
   sender       User      @relation("sender", fields: [senderId], references: [id], onDelete: Cascade)
   receiverId   String
   receiver     User      @relation("receiver", fields: [receiverId], references: [id], onDelete: Cascade)
-
-  // Encrypted content
-  contentHash  String    // SHA-256 of decrypted content (for moderation)
-  ivNonce      String    // Encryption IV/nonce
-  encryptedContent String // libsodium encrypted
-
+  contentHash  String
+  ivNonce      String
+  encryptedContent String
   isRead       Boolean   @default(false)
   createdAt    DateTime  @default(now())
-
   @@index([senderId])
   @@index([receiverId])
 }
 
-// Likes/Interest
 model Like {
   id        String    @id @default(cuid())
   likerId   String
   liker     User      @relation("liker", fields: [likerId], references: [id], onDelete: Cascade)
   likedId   String
   liked     User      @relation("liked", fields: [likedId], references: [id], onDelete: Cascade)
-
   createdAt DateTime  @default(now())
-
   @@unique([likerId, likedId])
   @@index([likerId])
   @@index([likedId])
 }
 
-// Reviews (after meetup)
 model Review {
   id          String    @id @default(cuid())
   reviewerId  String
   reviewer    User      @relation("reviewer", fields: [reviewerId], references: [id], onDelete: Cascade)
   revieweeId  String
   reviewee    User      @relation("reviewee", fields: [revieweeId], references: [id], onDelete: Cascade)
-
-  rating      Int       // 1-5
+  rating      Int
   comment     String?
-  discretion  Int?      // 1-5 privacy respect
-  reliability Int?      // 1-5
-
+  discretion  Int?
+  reliability Int?
   isAnonymous Boolean   @default(true)
   createdAt   DateTime  @default(now())
-
   @@unique([reviewerId, revieweeId])
 }
 
-// Groups (communities, meetup groups, etc)
 model Group {
   id          String    @id @default(cuid())
   name        String
   description String?
   image       String?
-
   city        String
   latitude    Float?
   longitude   Float?
-
   memberCount Int       @default(0)
   isPublic    Boolean   @default(true)
-
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
-
   members     GroupMember[]
   events      Event[]
 }
 
-// Group membership
 model GroupMember {
   id        String    @id @default(cuid())
   userId    String
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   groupId   String
   group     Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
-
-  role      String    @default("member") // "member" | "moderator" | "admin"
+  role      String    @default("member")
   joinedAt  DateTime  @default(now())
-
   @@unique([userId, groupId])
 }
 
-// Events (parties, lifestyle events, cruises, etc)
 model Event {
   id          String    @id @default(cuid())
   name        String
   description String?
   image       String?
-
   startTime   DateTime
   endTime     DateTime
   location    String
   latitude    Float?
   longitude   Float?
-
   capacity    Int?
   attendeeCount Int @default(0)
   isVerified  Boolean   @default(false)
-
   groupId     String?
   group       Group?    @relation(fields: [groupId], references: [id], onDelete: SetNull)
-
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
-
   attendees   EventAttendance[]
 }
 
-// Event attendance
 model EventAttendance {
   id        String    @id @default(cuid())
   userId    String
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   eventId   String
   event     Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
-
-  status    String    @default("interested") // "interested" | "attending" | "attended"
+  status    String    @default("interested")
   rsvpedAt  DateTime  @default(now())
-
   @@unique([userId, eventId])
 }
 
-// Moderation log
 model ModerationLog {
   id        String    @id @default(cuid())
   userId    String?
-  reason    String    // "fake_profile" | "inappropriate_content" | "harassment" | "spam"
-  severity  String    // "low" | "medium" | "high"
-
+  reason    String
+  severity  String
   isResolved Boolean  @default(false)
   resolvedAt DateTime?
   notes     String?
-
   createdAt DateTime  @default(now())
+}
+
+model SerendipitySelection {
+  id               String    @id @default(cuid())
+  userId           String
+  selectedUserIds  String[]  @default([])
+  viewedIndex      Int       @default(0)
+  likedIds         String[]  @default([])
+  passedIds        String[]  @default([])
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  @@unique([userId, createdAt])
+  @@index([userId])
 }

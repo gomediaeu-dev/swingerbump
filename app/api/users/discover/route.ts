@@ -7,7 +7,7 @@ interface UserSelect {
   firstName: string
   avatar: string | null
   location: string
-  interests: string[]
+  interests: string // JSON string from SQLite
   lifestyle: string | null
   dateOfBirth: Date
   safetyScore: number
@@ -59,7 +59,7 @@ export async function GET(req: NextRequest) {
       avatar: u.avatar || 'https://via.placeholder.com/400',
       age: new Date().getFullYear() - u.dateOfBirth.getFullYear(),
       location: u.location,
-      interests: u.interests,
+      interests: u.interests ? JSON.parse(u.interests) : [],
       lifestyle: u.lifestyle || 'curious',
       verified: u.isVerified,
       safetyScore: u.safetyScore,

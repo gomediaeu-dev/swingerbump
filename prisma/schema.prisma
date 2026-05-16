@@ -3,8 +3,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url = env("DATABASE_URL")
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
 }
 
 model User {
@@ -17,12 +17,12 @@ model User {
   avatar        String?
   dateOfBirth   DateTime
   gender        String
-  lookingFor    String[]
+  lookingFor    String   @default("[]") // JSON array
   lifestyle     String?
   location      String
   latitude      Float?
   longitude     Float?
-  interests     String[]
+  interests     String   @default("[]") // JSON array
   discretionLevel String?
   isVerified    Boolean   @default(false)
   verificationToken String? @unique
@@ -41,7 +41,7 @@ model User {
   // Phase 2: Zero-Knowledge Profile (encrypted client-side, server stores ciphertext)
   encryptedProfile      String?
   encryptedProfileNonce String?
-  publicProfileFields   String[]  @default([])
+  publicProfileFields   String  @default("[]") // JSON array
 
   // Phase 2: Verified Safety Score (0-100, transparent algorithm)
   safetyScore           Int       @default(50)
@@ -76,7 +76,7 @@ model Session {
   id        String    @id @default(cuid())
   userId    String
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  token     String    @unique @db.String(64)
+  token     String    @unique
   expiresAt DateTime
   userAgent String?
   ip        String?
@@ -200,10 +200,10 @@ model ModerationLog {
 model SerendipitySelection {
   id               String    @id @default(cuid())
   userId           String
-  selectedUserIds  String[]  @default([])
+  selectedUserIds  String   @default("[]") // JSON array
   viewedIndex      Int       @default(0)
-  likedIds         String[]  @default([])
-  passedIds        String[]  @default([])
+  likedIds         String   @default("[]") // JSON array
+  passedIds        String   @default("[]") // JSON array
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
   @@unique([userId, createdAt])

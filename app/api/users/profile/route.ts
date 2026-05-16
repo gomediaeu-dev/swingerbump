@@ -33,7 +33,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ message: 'User not found' }, { status: 404 })
     }
 
-    return NextResponse.json(user, { status: 200 })
+    // Parse JSON strings back to arrays for API response
+    return NextResponse.json({
+      ...user,
+      publicProfileFields: user.publicProfileFields ? JSON.parse(user.publicProfileFields) : [],
+    }, { status: 200 })
   } catch (error) {
     console.error('Profile GET error:', error)
     return NextResponse.json({ message: 'Error' }, { status: 500 })
@@ -66,7 +70,7 @@ export async function PATCH(req: NextRequest) {
       data: {
         encryptedProfile,
         encryptedProfileNonce,
-        publicProfileFields: publicProfileFields || [],
+        publicProfileFields: JSON.stringify(publicProfileFields || []),
       },
       select: {
         id: true,
@@ -77,7 +81,11 @@ export async function PATCH(req: NextRequest) {
       },
     })
 
-    return NextResponse.json(user, { status: 200 })
+    // Parse JSON string back to array for API response
+    return NextResponse.json({
+      ...user,
+      publicProfileFields: user.publicProfileFields ? JSON.parse(user.publicProfileFields) : [],
+    }, { status: 200 })
   } catch (error) {
     console.error('Profile PATCH error:', error)
     return NextResponse.json({ message: 'Error' }, { status: 500 })

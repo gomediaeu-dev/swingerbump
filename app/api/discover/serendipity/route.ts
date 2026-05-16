@@ -33,28 +33,32 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ error: 'User not found' }, { status: 404 });
       }
 
-      // Get verified users matching criteria
-      const candidates = await prisma.user.findMany({
+      // Get verified users for candidate pool
+      const allCandidates = await prisma.user.findMany({
         where: {
           isVerified: true,
           isActive: true,
           id: { not: userId },
-          // Match gender preferences and location proximity (rough)
-          lookingFor: {
-            hasSome: user.gender ? [user.gender] : ['everyone'],
-          },
         },
         select: {
           id: true,
           firstName: true,
-          age: false, // will calculate
+          dateOfBirth: true,
           location: true,
           interests: true,
           avatar: true,
           discretionLevel: true,
           isVerified: true,
+          lookingFor: true, // Get as JSON string to filter in JS
         },
         take: 50,
+      });
+
+      // Filter by gender match in application layer (since we're using JSON strings in SQLite)
+      const userGender = user.gender;
+      const candidates = allCandidates.filter((c: any) => {
+        const lookingFor = c.lookingFor ? JSON.parse(c.lookingFor) : [];
+        return lookingFor.includes(userGender) || lookingFor.includes('everyone');
       });
 
       // Generate AI-ranked top 5
@@ -63,20 +67,25 @@ export async function GET(req: NextRequest) {
         candidates.slice(0, 20)
       );
 
-      // Create selection
+      // Create selection with JSON stringified IDs
       selection = await prisma.serendipitySelection.create({
         data: {
           userId,
-          selectedUserIds: topMatches.map((m) => m.id),
+          selectedUserIds: JSON.stringify(topMatches.map((m) => m.id)),
         },
       });
     }
+
+    // Parse selectedUserIds from JSON string
+    const selectedIdsList = selection.selectedUserIds
+      ? JSON.parse(selection.selectedUserIds)
+      : [];
 
     // Get actual user data for selected IDs
     const selectedUsers = await prisma.user.findMany({
       where: {
         id: {
-          in: selection.selectedUserIds,
+          in: selectedIdsList,
         },
       },
       select: {
@@ -92,10 +101,11 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    // Calculate ages
+    // Calculate ages and parse interests from JSON
     const usersWithAge = selectedUsers.map((u: any) => ({
       ...u,
       age: new Date().getFullYear() - u.dateOfBirth.getFullYear(),
+      interests: u.interests ? JSON.parse(u.interests) : [],
     }));
 
     return NextResponse.json({
@@ -140,13 +150,14 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'like') {
-      // Add to likedIds
+      // Parse, add, and stringify likedIds
+      const likedIds = selection.likedIds ? JSON.parse(selection.likedIds) : [];
+      likedIds.push(selectedUserId);
+
       const updated = await prisma.serendipitySelection.update({
         where: { id: selectionId },
         data: {
-          likedIds: {
-            push: selectedUserId,
-          },
+          likedIds: JSON.stringify(likedIds),
           viewedIndex: {
             increment: 1,
           },
@@ -170,13 +181,14 @@ export async function POST(req: NextRequest) {
 
       return NextResponse.json({ selection: updated });
     } else if (action === 'pass') {
-      // Add to passedIds
+      // Parse, add, and stringify passedIds
+      const passedIds = selection.passedIds ? JSON.parse(selection.passedIds) : [];
+      passedIds.push(selectedUserId);
+
       const updated = await prisma.serendipitySelection.update({
         where: { id: selectionId },
         data: {
-          passedIds: {
-            push: selectedUserId,
-          },
+          passedIds: JSON.stringify(passedIds),
           viewedIndex: {
             increment: 1,
           },

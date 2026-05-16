@@ -33,7 +33,6 @@ RUN npm ci --only=production
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/prisma ./prisma
-COPY .env.local* ./
 
 # Create data directory for SQLite
 RUN mkdir -p /app/data

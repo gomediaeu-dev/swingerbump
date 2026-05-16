@@ -33,6 +33,13 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ error: 'User not found' }, { status: 404 });
       }
 
+      // Parse JSON fields for Claude API
+      const userForClaude = {
+        ...user,
+        interests: user.interests ? JSON.parse(user.interests) : [],
+        lookingFor: user.lookingFor ? JSON.parse(user.lookingFor) : [],
+      };
+
       // Get verified users for candidate pool
       const allCandidates = await prisma.user.findMany({
         where: {
@@ -61,10 +68,14 @@ export async function GET(req: NextRequest) {
         return lookingFor.includes(userGender) || lookingFor.includes('everyone');
       });
 
-      // Generate AI-ranked top 5
+      // Generate AI-ranked top 5 (candidates already have interests parsed)
       const topMatches = await generateSerendipityMatches(
-        user,
-        candidates.slice(0, 20)
+        userForClaude,
+        candidates.map((c: any) => ({
+          ...c,
+          interests: c.interests ? JSON.parse(c.interests) : [],
+          lookingFor: c.lookingFor ? JSON.parse(c.lookingFor) : [],
+        })).slice(0, 20)
       );
 
       // Create selection with JSON stringified IDs

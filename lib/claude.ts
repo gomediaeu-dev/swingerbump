@@ -1,7 +1,28 @@
 import Anthropic from '@anthropic-ai/sdk'
 
+// Fallback: read API key from .env.local if not in process.env
+function getApiKey(): string | undefined {
+  let key = process.env.ANTHROPIC_API_KEY
+  if (!key || key.includes('your_claude_api_key')) {
+    try {
+      const fs = require('fs') as typeof import('fs')
+      const path = require('path') as typeof import('path')
+      for (const name of ['.env.local', '.env']) {
+        const p = path.join(process.cwd(), name)
+        if (!fs.existsSync(p)) continue
+        const content = fs.readFileSync(p, 'utf8')
+        const m = content.match(/^\s*ANTHROPIC_API_KEY\s*=\s*"?([^"\s]+)"?/m)
+        if (m && m[1] && m[1].length > 10 && !m[1].includes('your_')) {
+          return m[1]
+        }
+      }
+    } catch { /* ignore */ }
+  }
+  return key && key.length > 10 ? key : undefined
+}
+
 const anthropic = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY,
+  apiKey: getApiKey(),
 })
 
 interface UserPreferences {

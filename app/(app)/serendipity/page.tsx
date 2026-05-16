@@ -33,12 +33,7 @@ export default function SerendipityPage() {
   const fetchSerendipity = async () => {
     try {
       setLoading(true)
-      const userId = localStorage.getItem('userId')
-      const res = await fetch('/api/discover/serendipity', {
-        headers: {
-          'x-user-id': userId || '',
-        },
-      })
+      const res = await fetch('/api/discover/serendipity')
 
       if (!res.ok) {
         router.push('/discover')
@@ -63,11 +58,9 @@ export default function SerendipityPage() {
     setAnimating(true)
 
     try {
-      const userId = localStorage.getItem('userId')
       const res = await fetch('/api/discover/serendipity', {
         method: 'POST',
         headers: {
-          'x-user-id': userId || '',
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({

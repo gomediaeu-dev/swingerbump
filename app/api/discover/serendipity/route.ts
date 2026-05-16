@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/db';
+import { prisma } from '@/lib/db';
+import { getCurrentUser } from '@/lib/session';
 import { generateSerendipityMatches } from '@/lib/claude';
 
 export async function GET(req: NextRequest) {
   try {
-    const userId = req.headers.get('x-user-id');
+    const userId = await getCurrentUser(req);
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -13,7 +14,7 @@ export async function GET(req: NextRequest) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    let selection = await db.serendipitySelection.findFirst({
+    let selection = await prisma.serendipitySelection.findFirst({
       where: {
         userId,
         createdAt: {
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
 
     if (!selection) {
       // Get current user profile
-      const user = await db.user.findUnique({
+      const user = await prisma.user.findUnique({
         where: { id: userId },
       });
 
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
       }
 
       // Get verified users matching criteria
-      const candidates = await db.user.findMany({
+      const candidates = await prisma.user.findMany({
         where: {
           isVerified: true,
           isActive: true,
@@ -63,7 +64,7 @@ export async function GET(req: NextRequest) {
       );
 
       // Create selection
-      selection = await db.serendipitySelection.create({
+      selection = await prisma.serendipitySelection.create({
         data: {
           userId,
           selectedUserIds: topMatches.map((m) => m.id),
@@ -72,7 +73,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Get actual user data for selected IDs
-    const selectedUsers = await db.user.findMany({
+    const selectedUsers = await prisma.user.findMany({
       where: {
         id: {
           in: selection.selectedUserIds,
@@ -116,7 +117,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const userId = req.headers.get('x-user-id');
+    const userId = await getCurrentUser(req);
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -130,7 +131,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const selection = await db.serendipitySelection.findUnique({
+    const selection = await prisma.serendipitySelection.findUnique({
       where: { id: selectionId },
     });
 
@@ -140,7 +141,7 @@ export async function POST(req: NextRequest) {
 
     if (action === 'like') {
       // Add to likedIds
-      const updated = await db.serendipitySelection.update({
+      const updated = await prisma.serendipitySelection.update({
         where: { id: selectionId },
         data: {
           likedIds: {
@@ -153,7 +154,7 @@ export async function POST(req: NextRequest) {
       });
 
       // Also create Like record
-      await db.like.upsert({
+      await prisma.like.upsert({
         where: {
           likerId_likedId: {
             likerId: userId,
@@ -170,7 +171,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ selection: updated });
     } else if (action === 'pass') {
       // Add to passedIds
-      const updated = await db.serendipitySelection.update({
+      const updated = await prisma.serendipitySelection.update({
         where: { id: selectionId },
         data: {
           passedIds: {

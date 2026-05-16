@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getCurrentUser } from '@/lib/session'
 import { listBoundaries, setBoundary, deleteBoundary } from '@/lib/consent'
 import { logAccess } from '@/lib/access-log'
 
 export async function GET(req: NextRequest) {
-  const userId = req.headers.get('x-user-id')
+  const userId = await getCurrentUser(req)
   if (!userId) return NextResponse.json({ error: 'unauthenticated' }, { status: 401 })
 
   const boundaries = await listBoundaries(userId)
@@ -12,7 +13,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const userId = req.headers.get('x-user-id')
+  const userId = await getCurrentUser(req)
   if (!userId) return NextResponse.json({ error: 'unauthenticated' }, { status: 401 })
 
   const { topic, severity, notes } = await req.json()
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const userId = req.headers.get('x-user-id')
+  const userId = await getCurrentUser(req)
   if (!userId) return NextResponse.json({ error: 'unauthenticated' }, { status: 401 })
 
   const { searchParams } = new URL(req.url)

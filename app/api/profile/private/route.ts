@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getCurrentUser } from '@/lib/session'
 import { prisma } from '@/lib/db'
 import { logAccess } from '@/lib/access-log'
 
@@ -7,7 +8,7 @@ import { logAccess } from '@/lib/access-log'
 // Client encrypts before POST and decrypts after GET.
 
 export async function GET(req: NextRequest) {
-  const userId = req.headers.get('x-user-id')
+  const userId = await getCurrentUser(req)
   if (!userId) return NextResponse.json({ error: 'unauthenticated' }, { status: 401 })
 
   const user = await prisma.user.findUnique({
@@ -37,7 +38,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const userId = req.headers.get('x-user-id')
+  const userId = await getCurrentUser(req)
   if (!userId) return NextResponse.json({ error: 'unauthenticated' }, { status: 401 })
 
   const body = await req.json()

@@ -5,34 +5,23 @@ import { useParams } from 'next/navigation'
 import { Card, CardHeader, CardBody } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 
-interface Factor {
-  key: string
-  label: string
-  weight: number
-  value: number
-  contribution: number
-  explanation: string
-}
-
-interface Breakdown {
+interface SafetyData {
   score: number
-  factors?: Factor[]
-  algorithmVersion?: string
-  computedAt?: string
-  band: { label: string; color: string }
-  gated?: boolean
+  band: string
+  breakdown?: any[]
+  updatedAt?: string
   message?: string
 }
 
 export default function SafetyScorePage() {
   const params = useParams<{ userId: string }>()
-  const [data, setData] = useState<Breakdown | null>(null)
+  const [data, setData] = useState<SafetyData | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetch(`/api/safety-score?userId=${params.userId}&full=1`)
-      .then(async (r) => ({ status: r.status, body: await r.json() }))
-      .then(({ body }) => setData(body))
+    fetch(`/api/users/${params.userId}/safety-score`)
+      .then(async (r) => await r.json())
+      .then(setData)
       .finally(() => setLoading(false))
   }, [params.userId])
 
@@ -51,29 +40,29 @@ export default function SafetyScorePage() {
       <Card>
         <CardBody className="text-center py-10">
           <div className="text-7xl font-bold text-white mb-2">{data.score}</div>
-          <Badge variant={data.band.color === 'green' || data.band.color === 'emerald' ? 'success' : data.band.color === 'red' ? 'error' : 'warning'}>
-            {data.band.label}
+          <Badge variant={data.band === 'green' ? 'success' : data.band === 'red' ? 'error' : 'warning'}>
+            {data.band}
           </Badge>
         </CardBody>
       </Card>
 
-      {data.gated ? (
+      {data.message ? (
         <Card>
           <CardBody>
             <p className="text-yellow-300 mb-2">🔒 Razčlenitev je zaklenjena</p>
             <p className="text-gray-400 text-sm">{data.message}</p>
-            <a href="/app/upgrade" className="text-nexus-400 hover:text-nexus-300 mt-3 inline-block">
+            <a href="/app/settings" className="text-nexus-400 hover:text-nexus-300 mt-3 inline-block">
               Nadgradi v Premium →
             </a>
           </CardBody>
         </Card>
-      ) : (
+      ) : data.breakdown ? (
         <Card>
           <CardHeader>
             <h3 className="text-xl font-semibold text-white">Razčlenitev po dejavnikih</h3>
           </CardHeader>
           <CardBody className="space-y-4">
-            {(data.factors || []).map((f) => (
+            {(data.breakdown || []).map((f: any) => (
               <div key={f.key} className="border-l-2 border-nexus-500/40 pl-4">
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-white font-medium">{f.label}</span>
@@ -92,11 +81,11 @@ export default function SafetyScorePage() {
             ))}
           </CardBody>
         </Card>
-      )}
+      ) : null}
 
-      {data.algorithmVersion && (
+      {data.updatedAt && (
         <p className="text-xs text-gray-500 text-center">
-          Različica algoritma: {data.algorithmVersion} · Izračunano: {data.computedAt}
+          Izračunano: {new Date(data.updatedAt).toLocaleString('sl-SI')}
         </p>
       )}
     </div>

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getCurrentUser } from '@/lib/session'
 import { computeSafetyScore, safetyBand } from '@/lib/safety-score'
 import { logAccess } from '@/lib/access-log'
 import { prisma } from '@/lib/db'
@@ -11,7 +12,7 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const targetUserId = searchParams.get('userId')
   const wantsFull = searchParams.get('full') === '1'
-  const requesterId = req.headers.get('x-user-id')
+  const requesterId = await getCurrentUser(req)
 
   if (!targetUserId) {
     return NextResponse.json({ error: 'userId required' }, { status: 400 })

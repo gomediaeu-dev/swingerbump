@@ -1,18 +1,43 @@
-import { NextRequest } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import bcrypt from 'bcrypt'
 import { prisma } from '@/lib/db'
+import { createSession } from '@/lib/session'
 
 export async function POST(req: NextRequest) {
   try {
     const { email, password } = await req.json()
+
+    if (!email || !password) {
+      return NextResponse.json({ message: 'Email and password required' }, { status: 400 })
+    }
+
     const user = await prisma.user.findUnique({ where: { email } })
 
     if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
-      return Response.json({ message: 'Invalid credentials' }, { status: 401 })
+      return NextResponse.json({ message: 'Invalid credentials' }, { status: 401 })
     }
 
-    return Response.json({ userId: user.id, email: user.email }, { status: 200 })
+    // Create session token
+    const userAgent = req.headers.get('user-agent') || undefined
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || req.headers.get('x-real-ip') || undefined
+    const sessionToken = await createSession(user.id, userAgent, ip)
+
+    // Set httpOnly cookie
+    const response = NextResponse.json(
+      { userId: user.id, email: user.email },
+      { status: 200 }
+    )
+
+    response.cookies.set('nexus_session', sessionToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 30 * 24 * 60 * 60, // 30 days
+    })
+
+    return response
   } catch (error) {
-    return Response.json({ message: 'Login error' }, { status: 500 })
+    console.error('Login error:', error)
+    return NextResponse.json({ message: 'Login error' }, { status: 500 })
   }
 }

@@ -1,17 +1,29 @@
-import { NextRequest } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
+import { getCurrentUser } from '@/lib/session'
 
 export async function POST(req: NextRequest) {
   try {
-    const { likedId } = await req.json()
-    const userId = 'user-123' // TODO: get from session
+    const userId = await getCurrentUser(req)
+    if (!userId) {
+      return NextResponse.json({ message: 'Unauthorized' }, { status: 401 })
+    }
 
-    await prisma.like.create({
-      data: { likerId: userId, likedId },
+    const { likedId } = await req.json()
+    if (!likedId) {
+      return NextResponse.json({ message: 'likedId required' }, { status: 400 })
+    }
+
+    // Upsert like (update if exists, create if not)
+    await prisma.like.upsert({
+      where: { likerId_likedId: { likerId: userId, likedId } },
+      update: {},
+      create: { likerId: userId, likedId },
     })
 
-    return Response.json({ success: true })
+    return NextResponse.json({ success: true }, { status: 200 })
   } catch (error) {
-    return Response.json({ message: 'Error' }, { status: 500 })
+    console.error('Like error:', error)
+    return NextResponse.json({ message: 'Error' }, { status: 500 })
   }
 }

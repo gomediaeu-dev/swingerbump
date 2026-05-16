@@ -5,12 +5,14 @@ import { Card, CardHeader, CardBody } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 
 interface Report {
-  totalAccesses: number
-  byAccessor: Record<string, number>
-  byResource: Record<string, number>
+  period: { from: string; to: string; label: string }
+  summary: {
+    totalAccesses: number
+    byAccessor: Record<string, number>
+    byResource: Record<string, number>
+  }
   recent: Array<{ accessor: string; resourceType: string; action: string; createdAt: string }>
-  from: string
-  to: string
+  message: string
 }
 
 const ACCESSOR_LABELS: Record<string, string> = {
@@ -49,7 +51,7 @@ export default function TransparencyPage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetch('/api/transparency')
+    fetch('/api/transparency/report')
       .then((r) => r.json())
       .then(setReport)
       .finally(() => setLoading(false))
@@ -70,7 +72,7 @@ export default function TransparencyPage() {
 
       <Card>
         <CardBody className="text-center py-8">
-          <div className="text-6xl font-bold text-white mb-2">{report.totalAccesses}</div>
+          <div className="text-6xl font-bold text-white mb-2">{report.summary.totalAccesses}</div>
           <div className="text-gray-400">dostopov v zadnjih 30 dneh</div>
         </CardBody>
       </Card>
@@ -81,13 +83,13 @@ export default function TransparencyPage() {
             <h3 className="text-lg font-semibold text-white">Kdo je dostopal</h3>
           </CardHeader>
           <CardBody className="space-y-2">
-            {Object.entries(report.byAccessor).map(([key, count]) => (
+            {Object.entries(report.summary.byAccessor).map(([key, count]) => (
               <div key={key} className="flex items-center justify-between">
                 <span className="text-gray-300">{ACCESSOR_LABELS[key] || key}</span>
                 <Badge>{count}×</Badge>
               </div>
             ))}
-            {Object.keys(report.byAccessor).length === 0 && (
+            {Object.keys(report.summary.byAccessor).length === 0 && (
               <p className="text-gray-500 text-sm">Brez dostopov.</p>
             )}
           </CardBody>
@@ -98,13 +100,13 @@ export default function TransparencyPage() {
             <h3 className="text-lg font-semibold text-white">Vrsta podatkov</h3>
           </CardHeader>
           <CardBody className="space-y-2">
-            {Object.entries(report.byResource).map(([key, count]) => (
+            {Object.entries(report.summary.byResource).map(([key, count]) => (
               <div key={key} className="flex items-center justify-between">
                 <span className="text-gray-300">{RESOURCE_LABELS[key] || key}</span>
                 <Badge>{count}×</Badge>
               </div>
             ))}
-            {Object.keys(report.byResource).length === 0 && (
+            {Object.keys(report.summary.byResource).length === 0 && (
               <p className="text-gray-500 text-sm">Brez dostopov.</p>
             )}
           </CardBody>

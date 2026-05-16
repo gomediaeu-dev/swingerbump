@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
+import { getCurrentUser } from '@/lib/session'
 import { checkBoundary, isOnCooldown, recordViolation } from '@/lib/consent'
 import { logAccess } from '@/lib/access-log'
 
 // Called by messages API before persisting a message.
 // Returns { allowed, reason, cooldownUntil? }
 export async function POST(req: NextRequest) {
-  const senderId = req.headers.get('x-user-id')
+  const senderId = await getCurrentUser(req)
   if (!senderId) return NextResponse.json({ error: 'unauthenticated' }, { status: 401 })
 
   const { recipientId, content } = await req.json()

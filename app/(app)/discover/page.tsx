@@ -14,6 +14,7 @@ interface Profile {
   interests: string[]
   lifestyle: string
   verified: boolean
+  safetyScore: number
 }
 
 export default function DiscoverPage() {
@@ -105,10 +106,15 @@ export default function DiscoverPage() {
                   {profile.firstName}, {profile.age}
                 </h2>
                 {profile.verified && (
-                  <Badge variant="success">Verified</Badge>
+                  <Badge variant="success">✓ Verified</Badge>
                 )}
               </div>
-              <p className="text-gray-400">{profile.location}</p>
+              <div className="flex items-center gap-2 mb-2">
+                <p className="text-gray-400">{profile.location}</p>
+                <Badge variant={profile.safetyScore >= 70 ? 'success' : profile.safetyScore >= 40 ? 'default' : 'secondary'}>
+                  🛡️ {profile.safetyScore}
+                </Badge>
+              </div>
             </div>
 
             <div className="flex flex-wrap gap-2">

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getCurrentUser } from '@/lib/session'
 import { prisma } from '@/lib/db'
 import { checkBoundary, isOnCooldown, recordViolation } from '@/lib/consent'
 import { logAccess } from '@/lib/access-log'
@@ -7,7 +8,7 @@ import { logAccess } from '@/lib/access-log'
 // Server stores only encrypted ciphertext + nonce (client encrypts before POST).
 // Plaintext is sent to AI ONLY for boundary triage (Haiku), then discarded.
 export async function POST(req: NextRequest) {
-  const senderId = req.headers.get('x-user-id')
+  const senderId = await getCurrentUser(req)
   if (!senderId) return NextResponse.json({ error: 'unauthenticated' }, { status: 401 })
 
   const { receiverId, ciphertext, ivNonce, contentHash, plaintextForGate } = await req.json()

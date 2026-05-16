@@ -65,6 +65,20 @@ model User {
   consentViolationsBy ConsentViolation[] @relation("violator")
   consentViolationsAgainst ConsentViolation[] @relation("victim")
   accessLogs    AccessLog[]
+  sessions      Session[]
+}
+
+model Session {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String    @unique @db.String(64)
+  expiresAt DateTime
+  userAgent String?
+  ip        String?
+  createdAt DateTime  @default(now())
+  @@index([userId])
+  @@index([token])
 }
 
 model Message {

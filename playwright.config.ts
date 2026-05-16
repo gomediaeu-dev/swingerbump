@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
 export default defineConfig({
+  globalSetup: require.resolve('./tests/global.setup.ts'),
   testDir: './tests/e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
@@ -24,5 +25,9 @@ export default defineConfig({
     command: 'npm run dev -- --port 3001',
     url: 'http://localhost:3001',
     reuseExistingServer: true,
+    env: {
+      ...process.env,
+      PLAYWRIGHT_TEST: 'true',
+    },
   },
 })

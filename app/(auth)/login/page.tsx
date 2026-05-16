@@ -32,7 +32,7 @@ export default function LoginPage() {
         return
       }
 
-      router.push('/app/discover')
+      router.push('/discover')
     } catch (err) {
       setError('An error occurred. Please try again.')
       console.error(err)

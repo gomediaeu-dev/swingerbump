@@ -46,3 +46,62 @@ export function decryptMessage(
     return null
   }
 }
+
+// Zero-Knowledge Profile encryption.
+// Owner-only client-side encrypted blob holds private profile fields.
+// Server stores ciphertext + nonce; cannot decrypt.
+export interface PrivateProfile {
+  fullBio?: string
+  realName?: string
+  phone?: string
+  privateNotes?: string
+  preferences?: Record<string, unknown>
+  experiences?: string[]
+  customFields?: Record<string, string>
+}
+
+export function encryptProfile(
+  profile: PrivateProfile,
+  key: Uint8Array
+): { ciphertext: string; nonce: string } {
+  return encryptMessage(JSON.stringify(profile), key)
+}
+
+export function decryptProfile(
+  ciphertext: string,
+  nonce: string,
+  key: Uint8Array
+): PrivateProfile | null {
+  const json = decryptMessage(ciphertext, nonce, key)
+  if (!json) return null
+  try {
+    return JSON.parse(json) as PrivateProfile
+  } catch {
+    return null
+  }
+}
+
+// Backup phrase: 24-word BIP39-style recovery for the localStorage key.
+// Without this, losing localStorage = losing access to encrypted profile.
+const RECOVERY_WORDS = [
+  'aura', 'bliss', 'candle', 'dawn', 'ember', 'forest', 'glow', 'haven',
+  'iris', 'jade', 'kiss', 'lull', 'mist', 'nova', 'opal', 'pearl',
+  'quill', 'river', 'silk', 'tide', 'unity', 'velvet', 'whisper', 'zenith',
+]
+
+export function generateRecoveryPhrase(): string {
+  const bytes = randomBytes(24)
+  return Array.from(bytes)
+    .map((b) => RECOVERY_WORDS[b % RECOVERY_WORDS.length])
+    .join(' ')
+}
+
+export function recoveryPhraseToKey(phrase: string): Uint8Array {
+  const normalized = phrase.trim().toLowerCase().split(/\s+/).slice(0, 24).join(' ')
+  const bytes = decodeUTF8(normalized)
+  const hashed = new Uint8Array(secretbox.keyLength)
+  for (let i = 0; i < bytes.length; i++) {
+    hashed[i % secretbox.keyLength] ^= bytes[i]
+  }
+  return hashed
+}

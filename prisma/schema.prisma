@@ -36,6 +36,23 @@ model User {
   lastSeen      DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+
+  // Phase 2: Zero-Knowledge Profile (encrypted client-side, server stores ciphertext)
+  encryptedProfile      String?
+  encryptedProfileNonce String?
+  publicProfileFields   String[]  @default([])
+
+  // Phase 2: Verified Safety Score (0-100, transparent algorithm)
+  safetyScore           Int       @default(50)
+  safetyScoreUpdatedAt  DateTime?
+  reportCount           Int       @default(0)
+  responseRate          Float     @default(0)
+  messagesSent          Int       @default(0)
+  messagesAnswered      Int       @default(0)
+
+  // Phase 2: Data Transparency
+  transparencyOptIn     Boolean   @default(true)
+
   sentMessages  Message[]  @relation("sender")
   receivedMessages Message[] @relation("receiver")
   likes         Like[]     @relation("liker")
@@ -44,6 +61,10 @@ model User {
   reviews       Review[]   @relation("reviewer")
   reviewedBy    Review[]   @relation("reviewee")
   eventAttendance EventAttendance[]
+  consentBoundaries ConsentBoundary[]
+  consentViolationsBy ConsentViolation[] @relation("violator")
+  consentViolationsAgainst ConsentViolation[] @relation("victim")
+  accessLogs    AccessLog[]
 }
 
 model Message {
@@ -168,4 +189,48 @@ model SerendipitySelection {
   updatedAt        DateTime  @updatedAt
   @@unique([userId, createdAt])
   @@index([userId])
+}
+
+// Phase 2: Consent & Boundaries Framework
+// Users declare boundaries ("don't ask me about X"). Violations trigger auto-block + cooldown.
+model ConsentBoundary {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic     String
+  severity  String    @default("hard")
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  @@index([userId])
+}
+
+model ConsentViolation {
+  id            String    @id @default(cuid())
+  violatorId    String
+  violator      User      @relation("violator", fields: [violatorId], references: [id], onDelete: Cascade)
+  victimId      String
+  victim        User      @relation("victim", fields: [victimId], references: [id], onDelete: Cascade)
+  boundaryTopic String
+  messageContext String?
+  cooldownUntil DateTime
+  resolved      Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  @@index([violatorId])
+  @@index([victimId])
+  @@index([cooldownUntil])
+}
+
+// Phase 2: Data Transparency — every data access logged for user-visible audit trail
+model AccessLog {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessor     String
+  resourceType String
+  action       String
+  metadata     String?
+  createdAt    DateTime  @default(now())
+  @@index([userId, createdAt])
+  @@index([accessor])
 }

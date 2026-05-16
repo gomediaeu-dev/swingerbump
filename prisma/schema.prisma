@@ -53,6 +53,9 @@ model User {
   // Phase 2: Data Transparency
   transparencyOptIn     Boolean   @default(true)
 
+  // E2E Messaging: public key for DH key exchange
+  publicKeyForMessaging String?
+
   sentMessages  Message[]  @relation("sender")
   receivedMessages Message[] @relation("receiver")
   likes         Like[]     @relation("liker")
@@ -82,16 +85,17 @@ model Session {
 }
 
 model Message {
-  id           String    @id @default(cuid())
-  senderId     String
-  sender       User      @relation("sender", fields: [senderId], references: [id], onDelete: Cascade)
-  receiverId   String
-  receiver     User      @relation("receiver", fields: [receiverId], references: [id], onDelete: Cascade)
-  contentHash  String
-  ivNonce      String
-  encryptedContent String
-  isRead       Boolean   @default(false)
-  createdAt    DateTime  @default(now())
+  id                String    @id @default(cuid())
+  senderId          String
+  sender            User      @relation("sender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId        String
+  receiver          User      @relation("receiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  contentHash       String
+  ivNonce           String
+  encryptedContent  String
+  senderPublicKey   String?   // For E2E decryption by recipient
+  isRead            Boolean   @default(false)
+  createdAt         DateTime  @default(now())
   @@index([senderId])
   @@index([receiverId])
 }

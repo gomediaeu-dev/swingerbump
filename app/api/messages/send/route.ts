@@ -48,6 +48,12 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // Get sender's public key for recipient to decrypt
+  const sender = await prisma.user.findUnique({
+    where: { id: senderId },
+    select: { publicKeyForMessaging: true },
+  })
+
   const message = await prisma.message.create({
     data: {
       senderId,
@@ -55,6 +61,7 @@ export async function POST(req: NextRequest) {
       contentHash: contentHash || '',
       ivNonce,
       encryptedContent: ciphertext,
+      senderPublicKey: sender?.publicKeyForMessaging || '',
     },
   })
 

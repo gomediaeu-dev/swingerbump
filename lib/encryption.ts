@@ -1,6 +1,9 @@
-import { secretbox, randomBytes, box } from 'tweetnacl'
+import { secretbox, randomBytes, box, BoxKeyPair } from 'tweetnacl'
 import { decodeUTF8, encodeUTF8, encodeBase64, decodeBase64 } from 'tweetnacl-util'
 import crypto from 'crypto'
+
+// Public key for storage on server (for messaging)
+export const PUBLIC_KEY_STORAGE = 'nexus_user_public_key'
 
 const NEXUS_KEY_LOCAL_STORAGE = 'nexus_crypto_key'
 
@@ -115,4 +118,68 @@ export function recoveryPhraseToKey(phrase: string): Uint8Array {
     hashed[i % secretbox.keyLength] ^= bytes[i]
   }
   return hashed
+}
+
+// E2E Messaging: Diffie-Hellman key exchange using box (X25519)
+export function generateKeyPair(): BoxKeyPair {
+  return box.keyPair()
+}
+
+// Generate keypair deterministically from password (optional, for recovery)
+export function generateKeyPairFromPassword(password: string, email: string): BoxKeyPair {
+  const seed = crypto.createHash('sha256').update(`${email}:${password}:ephemeral`).digest()
+  const seedUint8 = new Uint8Array(seed)
+  return box.keyPair.fromSecretKey(seedUint8.slice(0, 32))
+}
+
+// Compute shared secret using recipient's public key and our secret key
+export function computeSharedSecret(recipientPublicKey: Uint8Array, ourSecretKey: Uint8Array): Uint8Array {
+  // Using box.before() to precompute the shared secret  const nonce = randomBytes(24) // not used, just for box API
+  const shared = box.before(recipientPublicKey, ourSecretKey)
+  return shared
+}
+
+// Encrypt message for recipient using their public key + our secret key (DH)
+export function encryptMessageDH(
+  message: string,
+  recipientPublicKey: Uint8Array,
+  senderSecretKey: Uint8Array
+): { ciphertext: string; nonce: string; senderPublicKey: string } {
+  const nonce = randomBytes(box.nonceLength)
+  const messageUint8 = decodeUTF8(message)
+
+  // Compute shared secret (one-time for this message)
+  const shared = box.before(recipientPublicKey, senderSecretKey)
+  const encrypted = box.after(messageUint8, nonce, shared)
+
+  // Also need sender's public key for recipient to decrypt
+  const senderKeyPair = box.keyPair.fromSecretKey(senderSecretKey)
+
+  return {
+    ciphertext: encodeBase64(encrypted),
+    nonce: encodeBase64(nonce),
+    senderPublicKey: encodeBase64(senderKeyPair.publicKey),
+  }
+}
+
+// Decrypt message using sender's public key + our secret key (DH)
+export function decryptMessageDH(
+  ciphertext: string,
+  nonce: string,
+  senderPublicKey: Uint8Array,
+  ourSecretKey: Uint8Array
+): string | null {
+  try {
+    const ciphertextUint8 = decodeBase64(ciphertext)
+    const nonceUint8 = decodeBase64(nonce)
+
+    const shared = box.before(senderPublicKey, ourSecretKey)
+    const decrypted = box.open.after(ciphertextUint8, nonceUint8, shared)
+
+    if (!decrypted) return null
+    return encodeUTF8(decrypted)
+  } catch (error) {
+    console.error('DH decryption failed:', error)
+    return null
+  }
 }

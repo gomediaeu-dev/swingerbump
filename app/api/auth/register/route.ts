@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
         dateOfBirth: new Date(dateOfBirth || Date.now()),
         gender: 'male',
         location: '',
-        // TODO: Store publicKey for messaging
+        publicKeyForMessaging: publicKey,
       },
     })
 
